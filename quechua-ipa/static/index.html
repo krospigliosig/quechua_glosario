@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simi: pronunciación de quechua cusqueño</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600&family=Noto+Serif:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --fondo: #EDF0EE;
+    --tinta: #17211F;
+    --tinta-suave: #4C5B57;
+    --linea: #CBD3CF;
+    --primario: #1E5B53;
+    --primario-oscuro: #144039;
+    --ok: #1E5B53;
+    --aprox: #B07A12;
+    --mal: #A63A50;
+    --grabando: #A63A50;
+    --serif: "Noto Serif", "Charis SIL", "Gentium Plus", Georgia, serif;
+    --sans: "Noto Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-padding-top: 1rem; }
+  body {
+    margin: 0; background: var(--fondo); color: var(--tinta);
+    font-family: var(--sans); font-size: 16px; line-height: 1.5;
+  }
+  button { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--primario); outline-offset: 2px; }
+
+  .app { display: grid; grid-template-columns: 15rem 1fr; min-height: 100vh; }
+  aside {
+    border-right: 1px solid var(--linea); padding: 2rem 1.25rem;
+    position: sticky; top: 0; align-self: start; height: 100vh; overflow-y: auto;
+  }
+  aside h1 { font-family: var(--serif); font-size: 1.6rem; line-height: 1.15; margin: 0 0 .25rem; }
+  aside p.sub { margin: 0 0 1.75rem; color: var(--tinta-suave); font-size: .9rem; }
+  nav { display: flex; flex-direction: column; gap: .15rem; }
+  nav button {
+    text-align: left; background: none; border: 0; border-left: 3px solid transparent;
+    padding: .5rem .75rem; cursor: pointer; display: flex; justify-content: space-between; gap: .5rem;
+  }
+  nav button:hover { background: rgba(30, 91, 83, .08); }
+  nav button[aria-pressed="true"] { border-left-color: var(--primario); font-weight: 600; background: rgba(30, 91, 83, .1); }
+  nav .n { color: var(--tinta-suave); font-variant-numeric: tabular-nums; }
+
+  main { padding: 2rem clamp(1rem, 4vw, 3rem) 4rem; max-width: 58rem; }
+  .filtros { display: flex; flex-wrap: wrap; gap: 1.5rem 2.5rem; margin-bottom: 1.5rem; }
+  .grupo { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+  .grupo > span { color: var(--tinta-suave); font-size: .9rem; margin-right: .25rem; }
+  .chip {
+    border: 1px solid var(--linea); background: transparent; border-radius: 999px;
+    padding: .2rem .8rem; cursor: pointer; font-size: .9rem;
+  }
+  .chip:hover { border-color: var(--primario); }
+  .chip[aria-pressed="true"] { background: var(--primario); border-color: var(--primario); color: #fff; }
+
+  h2 { font-family: var(--serif); font-size: 1.35rem; margin: 0 0 .5rem; }
+  .vacio { padding: 2rem 0; color: var(--tinta-suave); }
+
+  ul.lista { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--linea); }
+  li.fila { border-bottom: 1px solid var(--linea); padding: 1rem 0; }
+  .cabeza { display: grid; grid-template-columns: 1fr auto; gap: .25rem 1rem; align-items: center; }
+  .palabra { font-family: var(--serif); font-size: 1.6rem; line-height: 1.2; }
+  .ipa { font-family: var(--serif); color: var(--primario); margin-left: .75rem; font-size: 1.05rem; }
+  .es { color: var(--tinta-suave); grid-column: 1; }
+  .etiquetas { font-size: .82rem; color: var(--tinta-suave); margin-left: .5rem; }
+
+  .grabar {
+    grid-column: 2; grid-row: 1 / span 2; display: inline-flex; align-items: center; gap: .5rem;
+    background: var(--primario); color: #fff; border: 0; border-radius: 999px;
+    padding: .55rem 1.1rem; cursor: pointer; font-weight: 500; min-width: 9.5rem; justify-content: center;
+  }
+  .grabar:hover { background: var(--primario-oscuro); }
+  .grabar:disabled { opacity: .6; cursor: progress; }
+  .grabar .punto { width: .7rem; height: .7rem; border-radius: 50%; background: #fff; }
+  .grabar.activo { background: var(--grabando); }
+  .grabar.activo .punto { animation: latido 1s ease-in-out infinite; }
+  @keyframes latido { 50% { transform: scale(.55); opacity: .6; } }
+  @media (prefers-reduced-motion: reduce) { .grabar.activo .punto { animation: none; } }
+
+  .resultado { margin-top: .9rem; }
+  .tira { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: .6rem; }
+  .fono {
+    display: grid; grid-template-rows: auto auto; text-align: center; min-width: 2.4rem;
+    font-family: var(--serif); border-bottom: 4px solid var(--ok); padding: 0 .3rem .2rem;
+  }
+  .fono b { font-weight: 600; font-size: 1.2rem; }
+  .fono i { font-style: normal; font-size: 1.05rem; color: var(--tinta-suave); border-top: 1px dashed var(--linea); }
+  .fono.aprox { border-bottom-color: var(--aprox); }
+  .fono.sub, .fono.falta, .fono.sobra { border-bottom-color: var(--mal); }
+  .fono.falta i, .fono.sobra b { opacity: .45; }
+  .leyenda { font-size: .82rem; color: var(--tinta-suave); margin: 0 0 .5rem; }
+  .veredicto { font-weight: 600; }
+  .veredicto.excelente, .veredicto.bien { color: var(--ok); }
+  .veredicto.casi { color: var(--aprox); }
+  .veredicto.repite, .veredicto.sin_voz, .veredicto.error { color: var(--mal); }
+  .resultado ul { margin: .35rem 0 0; padding-left: 1.2rem; color: var(--tinta-suave); font-size: .95rem; }
+
+  @media (max-width: 760px) {
+    .app { grid-template-columns: 1fr; }
+    aside { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--linea); padding: 1.25rem 1rem; }
+    nav { flex-direction: row; flex-wrap: wrap; }
+    nav button { border-left: 0; border-bottom: 3px solid transparent; }
+    nav button[aria-pressed="true"] { border-bottom-color: var(--primario); }
+    .cabeza { grid-template-columns: 1fr; }
+    .grabar { grid-column: 1; grid-row: auto; justify-self: start; margin-top: .5rem; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <h1>Simi</h1>
+    <p class="sub">Practica la pronunciación del quechua cusqueño.</p>
+    <nav id="sesiones" aria-label="Sesiones"></nav>
+  </aside>
+  <main>
+    <div class="filtros">
+      <div class="grupo" id="f-tipos" role="group" aria-label="Filtrar por tipo"><span>Tipo</span></div>
+      <div class="grupo" id="f-cats" role="group" aria-label="Filtrar por categoría"><span>Categoría</span></div>
+    </div>
+    <h2 id="titulo">Todas las palabras</h2>
+    <div id="lista-wrap" aria-live="polite"></div>
+  </main>
+</div>
+
+<script>
+const MAX_GRABACION_MS = 5000;
+const estado = { sesion: null, tipo: null, categoria: null, filtros: null };
+let grabacionActiva = null; // { recorder, boton, timeout }
+
+const $ = (s) => document.querySelector(s);
+const esc = (t) => String(t ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+async function api(url, opciones) {
+  const r = await fetch(url, opciones);
+  if (!r.ok) {
+    let detalle = r.statusText;
+    try { detalle = (await r.json()).detail || detalle; } catch {}
+    throw new Error(detalle);
+  }
+  return r.json();
+}
+
+/* ---------- filtros y lista ---------- */
+function chips(contenedor, valores, clave) {
+  const cont = $(contenedor);
+  cont.querySelectorAll("button").forEach(b => b.remove());
+  for (const v of valores) {
+    const b = document.createElement("button");
+    b.className = "chip"; b.textContent = v; b.setAttribute("aria-pressed", estado[clave] === v);
+    b.onclick = () => { estado[clave] = estado[clave] === v ? null : v; pintarFiltros(); cargarPalabras(); };
+    cont.appendChild(b);
+  }
+}
+
+function pintarFiltros() {
+  const f = estado.filtros;
+  const nav = $("#sesiones");
+  nav.innerHTML = "";
+  const todas = [{ id: null, nombre: "Todas", total: f.sesiones.reduce((a, s) => a + s.total, 0) }, ...f.sesiones];
+  for (const s of todas) {
+    const b = document.createElement("button");
+    b.setAttribute("aria-pressed", estado.sesion === s.id);
+    b.innerHTML = `<span>${esc(s.nombre)}</span><span class="n">${s.total}</span>`;
+    b.onclick = () => { estado.sesion = s.id; pintarFiltros(); cargarPalabras(); };
+    nav.appendChild(b);
+  }
+  chips("#f-tipos", f.tipos, "tipo");
+  chips("#f-cats", f.categorias, "categoria");
+  const ses = f.sesiones.find(s => s.id === estado.sesion);
+  $("#titulo").textContent = ses ? ses.nombre : "Todas las palabras";
+}
+
+async function cargarPalabras() {
+  const q = new URLSearchParams();
+  if (estado.sesion) q.set("sesion", estado.sesion);
+  if (estado.tipo) q.set("tipo", estado.tipo);
+  if (estado.categoria) q.set("categoria", estado.categoria);
+  const palabras = await api("/api/palabras?" + q);
+  const wrap = $("#lista-wrap");
+  if (!palabras.length) { wrap.innerHTML = `<p class="vacio">No hay palabras con estos filtros. Quita alguno para ver más.</p>`; return; }
+  wrap.innerHTML = `<ul class="lista">${palabras.map(p => `
+    <li class="fila" data-id="${p.id}">
+      <div class="cabeza">
+        <div>
+          <span class="palabra">${esc(p.quechua)}</span><span class="ipa">/${esc(p.ipa)}/</span>
+        </div>
+        <button class="grabar" type="button" aria-label="Grabar pronunciación de ${esc(p.quechua)}">
+          <span class="punto" aria-hidden="true"></span><span class="txt">Grabar</span>
+        </button>
+        <div class="es">${esc(p.espanol)}<span class="etiquetas">${esc([p.tipo, ...p.categorias].join(", "))}</span></div>
+      </div>
+      <div class="resultado" role="status"></div>
+    </li>`).join("")}</ul>`;
+  wrap.querySelectorAll(".grabar").forEach(b => b.onclick = () => alternarGrabacion(b));
+}
+
+/* ---------- grabación ---------- */
+function ponerBoton(boton, activo, texto, deshabilitado = false) {
+  boton.classList.toggle("activo", activo);
+  boton.querySelector(".txt").textContent = texto;
+  boton.disabled = deshabilitado;
+}
+
+async function alternarGrabacion(boton) {
+  if (grabacionActiva) {                      // detener la grabación en curso
+    const { recorder, boton: b } = grabacionActiva;
+    if (b === boton) { recorder.stop(); return; }
+    return;                                   // otra palabra grabando: ignorar
+  }
+  const fila = boton.closest(".fila");
+  const salida = fila.querySelector(".resultado");
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: false, noiseSuppression: false } });
+  } catch {
+    salida.innerHTML = `<span class="veredicto error">No se pudo acceder al micrófono. Permite el acceso en el navegador (la página debe abrirse por localhost o HTTPS).</span>`;
+    return;
+  }
+  const trozos = [];
+  const recorder = new MediaRecorder(stream);
+  recorder.ondataavailable = e => e.data.size && trozos.push(e.data);
+  recorder.onstop = async () => {
+    clearTimeout(grabacionActiva?.timeout);
+    stream.getTracks().forEach(t => t.stop());
+    grabacionActiva = null;
+    ponerBoton(boton, false, "Evaluando…", true);
+    try {
+      const wav = await blobAWav16k(new Blob(trozos, { type: recorder.mimeType }));
+      const datos = new FormData();
+      datos.append("audio", wav, "grabacion.wav");
+      const r = await api(`/api/palabras/${fila.dataset.id}/evaluar`, { method: "POST", body: datos });
+      salida.innerHTML = htmlResultado(r);
+    } catch (e) {
+      salida.innerHTML = `<span class="veredicto error">No se pudo evaluar: ${esc(e.message)}</span>`;
+    } finally {
+      ponerBoton(boton, false, "Grabar");
+    }
+  };
+  recorder.start();
+  salida.innerHTML = "";
+  ponerBoton(boton, true, "Detener");
+  grabacionActiva = { recorder, boton, timeout: setTimeout(() => recorder.state === "recording" && recorder.stop(), MAX_GRABACION_MS) };
+}
+
+function htmlResultado(r) {
+  const tira = r.alineacion.map(a => {
+    const etiqueta = { ok: "correcto", aprox: "parecido", sub: "distinto", falta: "faltó", sobra: "sobró" }[a.estado];
+    return `<span class="fono ${a.estado}" title="${etiqueta}"><b>${esc(a.esperado ?? "∅")}</b><i>${esc(a.detectado ?? "∅")}</i></span>`;
+  }).join("");
+  const msgs = r.mensajes.length ? `<ul>${r.mensajes.map(m => `<li>${esc(m)}</li>`).join("")}</ul>` : "";
+  return `<div class="tira" aria-hidden="true">${tira}</div>
+    <p class="leyenda">Arriba, lo esperado; abajo, lo que se oyó.</p>
+    <span class="veredicto ${r.veredicto}">${esc(r.resumen)}</span>
+    <span class="etiquetas">${Math.round(r.puntaje * 100)} %</span>${msgs}`;
+}
+
+/* ---------- audio: cualquier formato del navegador -> WAV 16 kHz mono 16 bit ---------- */
+async function blobAWav16k(blob) {
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  const decodificado = await ctx.decodeAudioData(await blob.arrayBuffer());
+  ctx.close();
+  const fuera = new OfflineAudioContext(1, Math.max(1, Math.ceil(decodificado.duration * 16000)), 16000);
+  const fuente = fuera.createBufferSource();
+  fuente.buffer = decodificado; fuente.connect(fuera.destination); fuente.start();
+  const mono = (await fuera.startRendering()).getChannelData(0);
+  return new Blob([codificarWav(mono, 16000)], { type: "audio/wav" });
+}
+
+function codificarWav(muestras, sr) {
+  const buf = new ArrayBuffer(44 + muestras.length * 2), v = new DataView(buf);
+  const txt = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  txt(0, "RIFF"); v.setUint32(4, 36 + muestras.length * 2, true); txt(8, "WAVEfmt ");
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  txt(36, "data"); v.setUint32(40, muestras.length * 2, true);
+  muestras.forEach((m, i) => v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, m)) * 0x7FFF, true));
+  return buf;
+}
+
+/* ---------- inicio ---------- */
+(async () => {
+  try {
+    estado.filtros = await api("/api/filtros");
+    pintarFiltros();
+    await cargarPalabras();
+  } catch (e) {
+    $("#lista-wrap").innerHTML = `<p class="vacio">No se pudo cargar el vocabulario: ${esc(e.message)}</p>`;
+  }
+})();
+</script>
+</body>
+</html>
