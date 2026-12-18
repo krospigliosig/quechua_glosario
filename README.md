@@ -1,3 +1,10 @@
+---
+title: Simi
+emoji: 🗣️
+sdk: docker
+app_port: 7860
+---
+
 # Simi: pronunciación de quechua cusqueño
 
 ## Instalar y correr
